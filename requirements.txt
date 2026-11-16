@@ -1,1 +1,3 @@
 python-dotenv
+azure-cognitiveservices-speech
+elevenlabs

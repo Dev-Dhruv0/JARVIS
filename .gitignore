@@ -26,3 +26,6 @@ Thumbs.db
 
 # Generated audio
 audio/
+
+# Temp /Test files
+venvactivatecmd.txt
