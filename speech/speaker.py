@@ -16,11 +16,16 @@ if not api_key:
 # Create ElevenLabs client
 client = ElevenLabs(api_key=api_key)
 
+# Voice ID for JARVIS
 VOICE_ID = "Hnue6YXraCHbqzVXXCGp"
+VOICE_ENABLED = False #Voice switch
 
 def speak(text):
     """Convert text to speech and play it."""
     print(f"JARVIS: {text}")
+
+    if not VOICE_ENABLED:
+        return
 
     audio = client.text_to_speech.convert(
         text = text,
@@ -30,10 +35,6 @@ def speak(text):
 
     # Play the generated audio
     play(audio)
-
-    # with open("jarvis_output.mp3", "wb") as file:
-    #     for chunk in audio:
-    #         file.write(chunk)
 
 if __name__ == "__main__":
     speak("Good evening, sir. JARVIS is now online.")

@@ -1,3 +1,5 @@
 python-dotenv
-azure-cognitiveservices-speech
 elevenlabs
+google-genai
+SpeechRecognition
+PyAudio

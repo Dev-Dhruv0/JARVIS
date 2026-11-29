@@ -1,4 +1,5 @@
 from brain.ai import ask_jarvis
+from speech.listener import listen
 from speech.speaker import speak
 
 def main():
@@ -6,7 +7,10 @@ def main():
     print("Type 'exit' to shut down.\n")
 
     while True:
-        user_input = input("You: ")
+        user_input = listen()
+
+        if not user_input:
+            continue
 
         if user_input.lower() == "exit":
             speak("Goodbye, sir.")
