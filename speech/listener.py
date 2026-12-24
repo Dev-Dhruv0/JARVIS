@@ -5,7 +5,7 @@ def listen():
 
     recognizer = sr.Recognizer()
 
-    recognizer.pause_threshold = 0.8
+    recognizer.pause_threshold = 2.0
     recognizer.non_speaking_duration = 0.5
 
     with sr.Microphone() as source:
@@ -16,7 +16,7 @@ def listen():
             audio = recognizer.listen(
                 source,
                 timeout=5,
-                phrase_time_limit=8
+                phrase_time_limit=None
             )
         
         except sr.WaitTimeoutError:
