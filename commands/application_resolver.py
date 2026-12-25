@@ -32,6 +32,26 @@ def find_in_path(application_name):
 
     return None
 
+def resolve_shortcut(shortcut):
+    """Resolve a Windows .lnk shortcut to its actual launch target."""
+
+    import win32com.client
+
+    shell = win32com.client.Dispatch("WScript.Shell")
+    shortcut = shell.CreateShortcut(str(shortcut))
+
+    target = shortcut.Targetpath
+    arguments = shortcut.Arguments
+    working_directory = shortcut.WorkingDirectory
+
+    return {
+        "target": Path(target) if target else None,
+        "arguments": arguments,
+        "working_directory": (
+            Path(working_directory) if working_directory else None
+        ),
+    }
+    
 def discover_applications():
     """Discover applications registered through the Windows Start Menu."""
 
@@ -49,7 +69,7 @@ def discover_applications():
 if __name__ == "__main__":
     applications = discover_applications()
 
-    print(f"Discovered {len(applications)} applications.")
+    print(f"Discovered {len(applications)} applications.\n")
 
     for name in sorted(applications)[:30]:
         print(name)
