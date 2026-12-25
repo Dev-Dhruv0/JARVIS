@@ -20,7 +20,7 @@ def get_start_menu_directories():
             Path(app_data) / "Microsoft" / "Windows" / "Start Menu"
         )
 
-    return [directories for directory in directories if directory.exists()]
+    return [directory for directory in directories if directory.exists()]
 
 def find_in_path(application_name):
     """Try to find an application executable through Windows PATH."""
