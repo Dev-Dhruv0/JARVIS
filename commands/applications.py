@@ -53,7 +53,7 @@ def find_application(application, applications):
     matches = []
 
     for name, executable in applications.items():
-        normalized_names = normalize_name(name)
+        normalized_name = normalize_name(name)
         application_words = set(
             normalized_name.split()
         )
@@ -71,34 +71,34 @@ def find_application(application, applications):
                 )
             )
         
-        if matches:
-            # Highest number of shared words wins.
-            matches.sort(
-                key = lambda match: match[2],
-                reverse = True,
-            )
+    if matches:
+         # Highest number of shared words wins.
+        matches.sort(
+            key = lambda match: match[2],
+              reverse = True,
+         )
 
-            best_score = matches[0][2]
+        best_score = matches[0][2]
 
-            best_matches = [
-                match
-                for match in matches
-                if match[2] == best_score
-            ]
+        best_matches = [
+            match
+            for match in matches
+            if match[2] == best_score
+        ]
 
-            if len(best_matches) == 1:
-                return best_matches[0][1], None
+        if len(best_matches) == 1:
+            return best_matches[0][1], None
             
-            names = ", ".join(
-                match[0].title()
-                for match in best_matches[:5]
-            )
+        names = ", ".join(
+            match[0].title()
+            for match in best_matches[:5]
+        )
 
-            return (
-                None,
-                f"I found multiple applications matching "
-                f"{application}: {names}.",
-            )
+        return (
+            None,
+            f"I found multiple applications matching "
+            f"{application}: {names}.",
+        )    
     return None, None
 
 def resolve_application_target(application_path):
