@@ -2,7 +2,7 @@ from brain.ai import ask_jarvis
 from speech.listener import listen
 from speech.speaker import speak
 from memory.memory import recall, remember
-from commands.applications import open_application
+from commands.router import CommandRouter
 
 def main():
     print("JARVIS is online.")
@@ -12,6 +12,8 @@ def main():
         print(f"Welcome back, {name}.")
 
     print("Type 'exit' to shut down.\n")
+
+    router = CommandRouter()
 
     while True:
         user_input = listen()
@@ -31,14 +33,14 @@ def main():
 
         elif result["intent"] == "command":
             command = result["command"]
-            target = result["target"]
-
-            if command == "open_application":
-                success, message = open_application(target)
-                speak(message)
-
-            else:
-                speak(f"I don't know how to perform {command} yet.")
+            target = result.get("target")
+        
+            success, message = router.dispatch(
+                command,
+                target,
+            )
+        
+            speak(message)
 
         else:
             speak(result["response"])

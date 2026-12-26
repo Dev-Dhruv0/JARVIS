@@ -17,6 +17,7 @@ def find_application(application, applications):
     """Find an application from dynamically discovered applications."""
 
     target = normalize_name(application)
+    target_words = set(target.split())
 
     # 1. Exact match.
     for name, executable in applications.items():
@@ -28,11 +29,10 @@ def find_application(application, applications):
 
     for name, executable in applications.items():
         normalized_name = normalize_name(name)
+        application_words = set(normalized_name.split())
 
-        if (
-            target in normalized_name or normalized_name in target
-        ):
-            partial_matches.append(
+        if target_words.issubset(application_words):
+            word_matches.append(
                 (name, executable)
             )
 
