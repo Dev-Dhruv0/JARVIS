@@ -113,7 +113,7 @@ def resolve_application_target(application_path):
     application_path = Path(application_path)
 
     if application_path.suffix.lower() in {".lnk", ".url"}:
-        return resolve_shortcut(application_path)
+        resolved = resolve_shortcut(application_path)
 
         if resolved["target"]:
             return resolved
@@ -122,7 +122,7 @@ def resolve_application_target(application_path):
             "target": None,
             "arguments": "",
             "working_directory": None,
-            "shortcuts": application_path,
+            "shortcut": application_path,
         }
 
     if application_path.is_file():
@@ -180,7 +180,7 @@ def open_application(application):
                 working_directory=shortcut.parent,
             )
         
-        return launch_application(
+        return (
             False,
             f"I couldn't resolve the application {application}."
         )
