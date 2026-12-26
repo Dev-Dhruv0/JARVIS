@@ -2,6 +2,10 @@ from pathlib import Path
 import os
 import shutil
 import winreg
+import subprocess
+import json
+
+from commands.application_target import ApplicationTarget
 
 def get_start_menu_directories():
     """Return Windows Start Menu directories used for application discovery."""
@@ -35,6 +39,58 @@ def discover_start_menu_applications():
             if name:
                 applications[name] = shortcut
             
+    return applications
+
+def discover_packaged_applications():
+    """Discover Windows packaged applications through StartApps."""
+
+    applications = {}
+
+    try:
+        result = subprocess.run(
+            [
+                "powershell",
+                "NoProfile",
+                "-Command",
+                "Get-StartApps | "
+                "Select-Object Name, AppID | "
+                "ConvertTo-Json -Compress", 
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+
+    except (subprocess.CalledProcessError, OSError):
+        return applications
+
+    if not result.stdout.strip():
+        return applications
+
+    try:
+        data = json.loads(result.stdout)
+
+    except json.JSONDecodeError:
+        return applications
+    
+    if isinstance(data, dict):
+        data = [data]
+
+    for application in data:
+        name = application.get("Name")
+        app_id = application.get("AppID")
+
+        if not name or not app_id:
+            continue
+
+        applications.setdefault(
+            name.lower().strip(),
+            ApplicationTarget(
+                target_type="packaged",
+                target=app_id,
+            ),
+        )
+    
     return applications
 
 def find_in_path(application_name):
