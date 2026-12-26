@@ -49,8 +49,8 @@ def discover_packaged_applications():
     try:
         result = subprocess.run(
             [
-                "powershell",
-                "NoProfile",
+                "powershell.exe",
+                "-NoProfile",
                 "-Command",
                 "Get-StartApps | "
                 "Select-Object Name, AppID | "
