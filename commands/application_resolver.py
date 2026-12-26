@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 import shutil
+import winreg
 
 def get_start_menu_directories():
     """Return Windows Start Menu directories used for application discovery."""
@@ -22,6 +23,20 @@ def get_start_menu_directories():
 
     return [directory for directory in directories if directory.exists()]
 
+def discover_start_menu_applications():
+    """Discover applications from Windows Start Menu shortcuts."""
+
+    applications = {}
+
+    for start_menu in get_start_menu_directories():
+        for shortcut in start_menu.rglob("*.lnk"):
+            name = shortcut.stem.lower().strip()
+
+            if name:
+                applications[name] = shortcut
+            
+    return applications
+
 def find_in_path(application_name):
     """Try to find an application executable through Windows PATH."""
 
@@ -31,6 +46,157 @@ def find_in_path(application_name):
         return Path(executable)
 
     return None
+
+def discover_path_applications():
+    """Discover executable applications available through Windows PATH."""
+
+    applications = {}
+
+    path_value = os.environ.get("PATH", "")
+
+    for directory in path_value.split(os.pathsep):
+        if not directory:
+            continue
+
+        directory = Path(directory)
+
+        if not directory.exists():
+            continue
+
+        try:
+            for executable in directory.iterdir():
+                if not executable.is_file():
+                    continue
+
+                if executable.suffix.lower() != ".exe":
+                    continue
+
+                name = executable.stem.lower().strip()
+
+                if name:
+                    applications.setdefault(name, executable)
+        
+        except (PermissionError, OSError):
+            continue
+
+    return applications
+
+def get_registry_app_paths():
+    """Return Windows Registry locations used for applications discovery."""
+
+    return [
+        (
+            winreg.HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths",
+        ),
+        (
+            winreg.HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths",
+        ),
+        (
+            winreg.HKEY_CURRENT_USER,
+            r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths",
+        ),
+    ]
+
+def discover_registry_applications():
+    """Discover applications registered through Windows App Paths."""
+
+    applications = {}
+
+    for hive, registry_path in get_registry_app_paths():
+
+        try:
+            with winreg.OpenKey(hive, registry_path) as root:
+                index = 0
+
+                while True:
+                    try:
+                        subkey_name = winreg.EnumKey(root, index)
+                        index += 1
+
+                    except OSError:
+                        break
+
+                    try:
+                        with winreg.OpenKey(root, subkey_name) as app_key:
+                            executable, _ = winreg.QueryValueEx(
+                                app_key,
+                                None,
+                            )
+
+                            if not executable:
+                                continue
+
+                            executable = Path(executable.strip('"'))
+
+                            if not executable.exists():
+                                continue
+
+                            name = Path(subkey_name).stem.lower().strip()
+
+                            if name:
+                                applications.setdefault(
+                                    name,
+                                    executable,
+                                )
+                    
+                    except (FileNotFoundError, PermissionError, OSError):
+                        continue
+        
+        except (FileNotFoundError, PermissionError, OSError):
+            continue
+    
+    return applications
+
+def get_windows_system_directories():
+    """Return Windows directories containing system executables."""
+
+    directories = []
+
+    windows_directory = os.environ.get("WINDIR")
+
+    if windows_directory:
+        windows_directory = Path(windows_directory)
+
+        directories.extend(
+            [
+                windows_directory / "System32",
+                windows_directory,
+            ]
+        )
+
+    return [
+        directory
+        for directory in directories
+        if directory.exists()
+    ]
+
+def discover_system_applications():
+    """Discover executable applications from Windows system directories."""
+
+    applications = {}
+
+    for directory in get_windows_system_directories():
+
+        try:
+            for executable in directory.glob("*.exe"):
+
+                if not executable.is_file():
+                    continue
+
+                name = executable.stem.lower().strip()
+
+                if name:
+                    applications.setdefault(
+                        name,
+                        executable,
+                    )
+
+        except (PermissionError, OSError):
+            continue
+
+    return applications
 
 def resolve_shortcut(shortcut):
     """Resolve a Windows .lnk shortcut to its actual launch target."""
@@ -53,23 +219,41 @@ def resolve_shortcut(shortcut):
     }
     
 def discover_applications():
-    """Discover applications registered through the Windows Start Menu."""
+    """
+    Discover applications from all currently supported Windows sources.
+
+    Start Menu shortcuts are kept as the primary source because they
+    preserve shortcut arguments and working directories.
+    """
 
     applications = {}
 
-    for start_menu in get_start_menu_directories():
-        for shortcut in start_menu.rglob("*.lnk"):
-            name = shortcut.stem.lower().strip()
+    # 1. Start Menu applications
+    applications.update(
+        discover_start_menu_applications()
+    )
 
-            if name:
-                applications[name] = shortcut
+    # 2. Windows PATH applications
+    for name, executable in discover_path_applications().items():
+        applications.setdefault(name, executable)
+
+    # 3. Registry App Paths
+    for name, executable in discover_registry_applications().items():
+        applications.setdefault(name, executable)
+
+    # 4. Windows system executables
+    for name, executable in discover_system_applications().items():
+        applications.setdefault(name, executable)
 
     return applications
+
 
 if __name__ == "__main__":
     applications = discover_applications()
 
-    print(f"Discovered {len(applications)} applications.\n")
+    print(
+        f"Discovered {len(applications)} applications.\n"
+    )
 
-    for name in sorted(applications)[:30]:
-        print(name)
+    for name in sorted(applications)[:50]:
+        print(f"{name} -> {applications[name]}")

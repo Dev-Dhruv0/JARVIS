@@ -105,8 +105,9 @@ def resolve_application_target(application_path):
     """
     Resolve a discovered application into a launchable target.
 
-    Start Menu entries are shortcuts and need to be resolved.
-    Direct executable paths are already launchable.
+    Normal shortcuts are resolved to their executable target.
+    Special Windows shortcuts that have no executable target are
+    preserved so Windows can launch the shortcut directly.
     """
 
     application_path = Path(application_path)
@@ -114,17 +115,29 @@ def resolve_application_target(application_path):
     if application_path.suffix.lower() in {".lnk", ".url"}:
         return resolve_shortcut(application_path)
 
+        if resolved["target"]:
+            return resolved
+        
+        return {
+            "target": None,
+            "arguments": "",
+            "working_directory": None,
+            "shortcuts": application_path,
+        }
+
     if application_path.is_file():
         return {
             "target": application_path,
             "arguments": "",
             "working_directory": application_path.parent,
+            "shortcut": None,
         }
 
     return {
         "target": None,
         "arguments": "",
         "working_directory": None,
+        "shortcut": None,
     }
 
 def open_application(application):
@@ -152,15 +165,24 @@ def open_application(application):
 
         target = resolved["target"]
 
-        if not target:
-            return (
-                False, f"I couldn't resolve the application {application}.",
+        if target:
+            return launch_application(
+                target,
+                resolved["arguments"],
+                resolved["working_directory"],
+            )
+        
+        shortcut = resolved.get("shortcut")
+
+        if shortcut:
+            return launch_application(
+                shortcut,
+                working_directory=shortcut.parent,
             )
         
         return launch_application(
-            target,
-            resolved['arguments'],
-            resolved['working_directory'],
+            False,
+            f"I couldn't resolve the application {application}."
         )
     
     # If the application wasn't found in the Start Menu,
