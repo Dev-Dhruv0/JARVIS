@@ -5,7 +5,7 @@ from commands.application_resolver import (
     find_in_path,
     resolve_shortcut,
 )
-
+from commands.application_target import ApplicationTarget
 from commands.application_launcher import launch_application
 
 
@@ -30,8 +30,7 @@ def find_application(application, applications):
             return executable, None
 
     # 2. Prefer candidates whose complete name is represented by the
-    #    requested phrase. This handles requests such as "open Store"
-    #    without allowing an unrelated shared word to win.
+    #    requested phrase.
     contained_matches = []
 
     for name, executable in applications.items():
@@ -40,11 +39,7 @@ def find_application(application, applications):
 
         if application_words.issubset(target_words):
             contained_matches.append(
-                (
-                    name,
-                    executable,
-                    len(application_words),
-                )
+                (name, executable, len(application_words))
             )
 
     if contained_matches:
@@ -72,17 +67,11 @@ def find_application(application, applications):
 
         if target_words.issubset(application_words):
             complete_matches.append(
-                (
-                    name,
-                    executable,
-                    len(application_words),
-                )
+                (name, executable, len(application_words))
             )
 
     if complete_matches:
-        complete_matches.sort(
-            key=lambda match: match[2],
-        )
+        complete_matches.sort(key=lambda match: match[2])
 
         best_score = complete_matches[0][2]
         best_matches = [
@@ -104,9 +93,7 @@ def find_application(application, applications):
             f"I found multiple applications matching {application}: {names}.",
         )
 
-    # 4. Fall back to shared-word matching, but score candidates by how
-    #    much of their own name matched. This prevents a generic shared
-    #    word such as "microsoft" from creating false ambiguity.
+    # 4. Fall back to shared-word matching.
     matches = []
 
     for name, executable in applications.items():
@@ -141,10 +128,7 @@ def find_application(application, applications):
         best_matches = [
             match
             for match in matches
-            if (
-                match[2],
-                match[2] / match[3],
-            ) == best_score
+            if (match[2], match[2] / match[3]) == best_score
         ]
 
         if len(best_matches) == 1:
@@ -163,16 +147,24 @@ def find_application(application, applications):
     return None, None
 
 
-def resolve_application_target(application_path):
+def resolve_application_target(application_target):
     """
     Resolve a discovered application into a launchable target.
 
-    Normal shortcuts are resolved to their executable target.
-    Special Windows shortcuts that have no executable target are
-    preserved so Windows can launch the shortcut directly.
+    Packaged applications are already launchable ApplicationTarget objects
+    and must pass through unchanged. Filesystem applications are resolved
+    from shortcuts or executable paths.
     """
 
-    application_path = Path(application_path)
+    if isinstance(application_target, ApplicationTarget):
+        return {
+            "target": application_target,
+            "arguments": "",
+            "working_directory": None,
+            "shortcut": None,
+        }
+
+    application_path = Path(application_target)
 
     if application_path.suffix.lower() in {".lnk", ".url"}:
         resolved = resolve_shortcut(application_path)
@@ -213,7 +205,7 @@ def open_application(application):
 
     applications = discover_applications()
 
-    application_path, error = find_application(
+    application_target, error = find_application(
         application,
         applications,
     )
@@ -221,8 +213,8 @@ def open_application(application):
     if error:
         return False, error
 
-    if application_path:
-        resolved = resolve_application_target(application_path)
+    if application_target:
+        resolved = resolve_application_target(application_target)
 
         target = resolved["target"]
 
