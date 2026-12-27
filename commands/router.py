@@ -1,28 +1,30 @@
-from commands.applications import open_application
+from commands.capabilities.application import ApplicationCapability
+from models.capabilities import CapabilityResult
 from models.responses import CommandRequest
 
 
 class CommandRouter:
-    """Route JARVIS commands to their registered handlers."""
+    """Route JARVIS commands to registered capabilities."""
 
     def __init__(self):
-        self._handlers = {
-            "open_application": open_application,
-        }
+        self._capabilities = [
+            ApplicationCapability(),
+        ]
 
-    def register(self, command_name, handler):
-        """Register a handler for a command."""
-        self._handlers[command_name] = handler
+    def register(self, capability):
+        """Register a capability with the router."""
+        self._capabilities.append(capability)
 
-    def dispatch(self, request: CommandRequest, **kwargs):
-        """Dispatch a structured command request to its handler."""
+    def dispatch(self, request: CommandRequest) -> tuple[bool, str]:
+        """Find a capability for the request and execute it."""
 
-        handler = self._handlers.get(request.command)
+        for capability in self._capabilities:
+            if capability.can_handle(request):
+                result: CapabilityResult = capability.execute(request)
 
-        if not handler:
-            return (
-                False,
-                f"I don't know how to perform {request.command} yet."
-            )
+                return result.success, result.message
 
-        return handler(request.target, **kwargs)
+        return (
+            False,
+            f"I don't know how to perform {request.command} yet.",
+        )
