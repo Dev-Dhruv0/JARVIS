@@ -38,10 +38,7 @@ def main():
         elif result.intent is Intent.COMMAND:
             command = result.command
 
-            success, message = router.dispatch(
-                command.command,
-                command.target,
-            )
+            success, message = router.dispatch(command)
 
             speak(message)
 
