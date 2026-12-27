@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+from commands.file_resolver import resolve_known_folder
 from models.capabilities import Capability, CapabilityResult
 from models.responses import CommandRequest
 
@@ -21,7 +22,12 @@ class FileCapability(Capability):
                 message="You didn't specify a file or folder.",
             )
 
-        target = Path(request.target).expanduser()
+        known_folder = resolve_known_folder(request.target)
+
+        if known_folder is not None:
+            target = known_folder
+        else:
+            target = Path(request.target).expanduser()
 
         if not target.exists():
             return CapabilityResult(
