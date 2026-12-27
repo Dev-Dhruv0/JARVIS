@@ -82,8 +82,28 @@ For commands:
 - Do not generate Python code.
 - Do not invent commands that are not clearly supported.
 - Keep the command name concise and machine-readable.
+- Preserve the user's requested target in a simple, platform-independent form.
+- Do not convert known folders into Windows-specific filesystem paths.
+- Do not invent or guess filesystem paths.
 
-Example:
+Supported commands currently include:
+
+open_application
+- Use when the user wants to launch an application.
+- The target should be the application's name.
+- Example: "Open Chrome" -> target "chrome"
+
+open_file
+- Use when the user wants to open a file or folder.
+- The target may be:
+  - a known folder name such as "downloads", "documents", "desktop",
+    "pictures", "videos", or "music"
+  - a filesystem path explicitly provided by the user
+  - another file or folder name explicitly provided by the user
+- Keep known folder targets as their simple names.
+- Do not invent a filesystem path for a known folder.
+
+Examples:
 
 User: "Open Chrome"
 
@@ -101,6 +121,33 @@ Return:
     "intent": "command",
     "command": "open_application",
     "target": "notepad"
+}
+
+User: "Open my Downloads folder"
+
+Return:
+{
+    "intent": "command",
+    "command": "open_file",
+    "target": "downloads"
+}
+
+User: "Open Documents"
+
+Return:
+{
+    "intent": "command",
+    "command": "open_file",
+    "target": "documents"
+}
+
+User: "Open C:\\Projects"
+
+Return:
+{
+    "intent": "command",
+    "command": "open_file",
+    "target": "C:\\Projects"
 }
 
 User: "What is Python?"
