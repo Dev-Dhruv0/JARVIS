@@ -1,46 +1,53 @@
 import os
-from pathlib import Path
 
-from commands.file_resolver import resolve_known_folder
+from commands.resource_resolver import resolve_resource_target
 from models.capabilities import Capability, CapabilityResult
 from models.responses import CommandRequest
+from models.resolution import ResolutionStatus
 
 
 class FileCapability(Capability):
-    """Handle commands that open files or folders."""
-
     def can_handle(self, request: CommandRequest) -> bool:
-        """Return whether this capability handles the requested command."""
         return request.command == "open_file"
 
     def execute(self, request: CommandRequest) -> CapabilityResult:
-        """Open the requested file or folder."""
-
         if not request.target:
             return CapabilityResult(
                 success=False,
                 message="You didn't specify a file or folder.",
             )
 
-        known_folder = resolve_known_folder(request.target)
+        resolution = resolve_resource_target(request.target)
 
-        if known_folder is not None:
-            target = known_folder
-        else:
-            target = Path(request.target).expanduser()
-
-        if not target.exists():
+        if resolution.status is ResolutionStatus.NOT_FOUND:
             return CapabilityResult(
                 success=False,
                 message=f"I couldn't find {request.target}.",
             )
 
+        if resolution.status is ResolutionStatus.AMBIGUOUS:
+            candidates = ", ".join(resolution.candidates)
+
+            return CapabilityResult(
+                success=False,
+                message=(
+                    f"I found multiple matches for {request.target}: "
+                    f"{candidates}"
+                ),
+            )
+
+        if resolution.target is None:
+            return CapabilityResult(
+                success=False,
+                message=f"I couldn't resolve {request.target}.",
+            )
+
         try:
-            os.startfile(str(target))
+            os.startfile(resolution.target)
 
             return CapabilityResult(
                 success=True,
-                message=f"Opening {target.name}.",
+                message=f"Opening {resolution.target}.",
             )
 
         except OSError as error:
@@ -48,5 +55,5 @@ class FileCapability(Capability):
 
             return CapabilityResult(
                 success=False,
-                message=f"I couldn't open {target.name}.",
+                message=f"I couldn't open {request.target}.",
             )

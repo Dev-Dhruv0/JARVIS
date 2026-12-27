@@ -27,17 +27,25 @@ def get_search_roots() -> tuple[Path, ...]:
     return tuple(roots)
 
 
-def discover_resource(name: str) -> list[Path]:
-    """Search known user folders for files or folders matching a name."""
+def discover_resource(
+    name: str,
+    search_roots: tuple[Path, ...] | None = None,
+) -> list[Path]:
+    """Search configured locations for files or folders matching a name."""
 
     target = " ".join(name.lower().strip().split())
 
     if not target:
         return []
 
+    roots = search_roots if search_roots is not None else get_search_roots()
+
     matches = []
 
-    for root in get_search_roots():
+    for root in roots:
+        if not root.exists():
+            continue
+
         try:
             for path in root.rglob("*"):
                 if path.name.lower() == target:

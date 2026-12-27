@@ -1,10 +1,14 @@
 from pathlib import Path
 
 from commands.file_resolver import resolve_known_folder
+from commands.resource_discovery import discover_resource
 from models.resolution import ResolutionResult, ResolutionStatus
 
 
-def resolve_resource_target(target: str) -> ResolutionResult:
+def resolve_resource_target(
+    target: str,
+    search_roots: tuple[Path, ...] | None = None,
+) -> ResolutionResult:
     """Resolve a resource using deterministic local resolution rules."""
 
     normalized_target = " ".join(target.strip().split())
@@ -15,6 +19,7 @@ def resolve_resource_target(target: str) -> ResolutionResult:
             message="No resource target was provided.",
         )
 
+    # 1. Known Windows folder
     known_folder = resolve_known_folder(normalized_target)
 
     if known_folder is not None:
@@ -24,6 +29,7 @@ def resolve_resource_target(target: str) -> ResolutionResult:
             message=f"Resolved known folder '{normalized_target}'.",
         )
 
+    # 2. Explicit filesystem path
     path = Path(normalized_target).expanduser()
 
     if path.exists():
@@ -33,6 +39,29 @@ def resolve_resource_target(target: str) -> ResolutionResult:
             message=f"Resolved path '{normalized_target}'.",
         )
 
+    # 3. Resource discovery
+    matches = discover_resource(
+        normalized_target,
+        search_roots=search_roots,
+    )
+
+    if len(matches) == 1:
+        match = matches[0]
+
+        return ResolutionResult(
+            status=ResolutionStatus.RESOLVED,
+            target=str(match),
+            message=f"Discovered '{normalized_target}'.",
+        )
+
+    if len(matches) > 1:
+        return ResolutionResult(
+            status=ResolutionStatus.AMBIGUOUS,
+            candidates=tuple(str(match) for match in matches),
+            message=f"Found multiple matches for '{normalized_target}'.",
+        )
+
+    # 4. Nothing found
     return ResolutionResult(
         status=ResolutionStatus.NOT_FOUND,
         message=f"Could not resolve '{target}'.",
