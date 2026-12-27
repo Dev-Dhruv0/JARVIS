@@ -7,6 +7,7 @@ import json
 
 from commands.application_target import ApplicationTarget
 
+
 def get_start_menu_directories():
     """Return Windows Start Menu directories used for application discovery."""
 
@@ -27,6 +28,7 @@ def get_start_menu_directories():
 
     return [directory for directory in directories if directory.exists()]
 
+
 def discover_start_menu_applications():
     """Discover applications from Windows Start Menu shortcuts."""
 
@@ -38,8 +40,9 @@ def discover_start_menu_applications():
 
             if name:
                 applications[name] = shortcut
-            
+
     return applications
+
 
 def discover_packaged_applications():
     """Discover Windows packaged applications through StartApps."""
@@ -54,7 +57,7 @@ def discover_packaged_applications():
                 "-Command",
                 "Get-StartApps | "
                 "Select-Object Name, AppID | "
-                "ConvertTo-Json -Compress", 
+                "ConvertTo-Json -Compress",
             ],
             capture_output=True,
             text=True,
@@ -72,7 +75,7 @@ def discover_packaged_applications():
 
     except json.JSONDecodeError:
         return applications
-    
+
     if isinstance(data, dict):
         data = [data]
 
@@ -90,8 +93,9 @@ def discover_packaged_applications():
                 target=app_id,
             ),
         )
-    
+
     return applications
+
 
 def find_in_path(application_name):
     """Try to find an application executable through Windows PATH."""
@@ -102,6 +106,7 @@ def find_in_path(application_name):
         return Path(executable)
 
     return None
+
 
 def discover_path_applications():
     """Discover executable applications available through Windows PATH."""
@@ -131,11 +136,12 @@ def discover_path_applications():
 
                 if name:
                     applications.setdefault(name, executable)
-        
+
         except (PermissionError, OSError):
             continue
 
     return applications
+
 
 def get_registry_app_paths():
     """Return Windows Registry locations used for applications discovery."""
@@ -155,13 +161,13 @@ def get_registry_app_paths():
         ),
     ]
 
+
 def discover_registry_applications():
     """Discover applications registered through Windows App Paths."""
 
     applications = {}
 
     for hive, registry_path in get_registry_app_paths():
-
         try:
             with winreg.OpenKey(hive, registry_path) as root:
                 index = 0
@@ -196,14 +202,15 @@ def discover_registry_applications():
                                     name,
                                     executable,
                                 )
-                    
+
                     except (FileNotFoundError, PermissionError, OSError):
                         continue
-        
+
         except (FileNotFoundError, PermissionError, OSError):
             continue
-    
+
     return applications
+
 
 def get_windows_system_directories():
     """Return Windows directories containing system executables."""
@@ -228,16 +235,15 @@ def get_windows_system_directories():
         if directory.exists()
     ]
 
+
 def discover_system_applications():
     """Discover executable applications from Windows system directories."""
 
     applications = {}
 
     for directory in get_windows_system_directories():
-
         try:
             for executable in directory.glob("*.exe"):
-
                 if not executable.is_file():
                     continue
 
@@ -253,6 +259,7 @@ def discover_system_applications():
             continue
 
     return applications
+
 
 def resolve_shortcut(shortcut):
     """Resolve a Windows .lnk shortcut to its actual launch target."""
@@ -273,31 +280,35 @@ def resolve_shortcut(shortcut):
             Path(working_directory) if working_directory else None
         ),
     }
-    
+
+
 def discover_applications():
     """
     Discover applications from all currently supported Windows sources.
 
-    Start Menu shortcuts are kept as the primary source because they
-    preserve shortcut arguments and working directories.
+    Packaged applications are given priority when their names overlap
+    with Start Menu shortcuts because they provide a native AppID target.
     """
 
     applications = {}
 
-    # 1. Start Menu applications
-    applications.update(
-        discover_start_menu_applications()
-    )
+    # 1. Windows packaged applications
+    for name, target in discover_packaged_applications().items():
+        applications.setdefault(name, target)
 
-    # 2. Windows PATH applications
+    # 2. Start Menu applications
+    for name, shortcut in discover_start_menu_applications().items():
+        applications.setdefault(name, shortcut)
+
+    # 3. Windows PATH applications
     for name, executable in discover_path_applications().items():
         applications.setdefault(name, executable)
 
-    # 3. Registry App Paths
+    # 4. Registry App Paths
     for name, executable in discover_registry_applications().items():
         applications.setdefault(name, executable)
 
-    # 4. Windows system executables
+    # 5. Windows system executables
     for name, executable in discover_system_applications().items():
         applications.setdefault(name, executable)
 
