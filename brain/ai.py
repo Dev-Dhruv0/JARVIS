@@ -1,28 +1,28 @@
 import os
 import json
 
-
 from dotenv import load_dotenv
 from google import genai
+
 from memory.memory import load_memory
-# from openai import OpenAI
+from models.responses import (
+    CommandRequest,
+    Intent,
+    JARVISResponse,
+    RememberRequest,
+)
 
 # Load environment variables
 load_dotenv()
 
-# Get OpenAI API key
-# api_key = os.getenv("OPENAI_API_KEY")
-
-# Get Gemini API key
 api_key = os.getenv("GEMINI_API_KEY")
 
 if not api_key:
     raise ValueError("GEMINI_API_KEY is not set in .env")
 
-# Create Gemini client
 client = genai.Client(api_key=api_key)
 
-# JARVIS personality
+
 SYSTEM_INSTRUCTIONS = """
 You are JARVIS, a sophisticated personal AI assistant.
 
@@ -112,37 +112,72 @@ Return:
 }
 """
 
+
+def parse_response(data):
+    """Convert Gemini's JSON into the JARVIS response schema."""
+
+    intent = Intent(data["intent"])
+
+    if intent is Intent.CHAT:
+        return JARVISResponse(
+            intent=intent,
+            response=data["response"],
+        )
+
+    if intent is Intent.COMMAND:
+        return JARVISResponse(
+            intent=intent,
+            command=CommandRequest(
+                command=data["command"],
+                target=data.get("target"),
+            ),
+        )
+
+    if intent is Intent.REMEMBER:
+        return JARVISResponse(
+            intent=intent,
+            remember=RememberRequest(
+                key=data["key"],
+                value=data["value"],
+            ),
+        )
+
+    raise ValueError(f"Unsupported JARVIS intent: {intent}")
+
+
 def ask_jarvis(prompt):
-    """Send a prompt to Gemini and return JARVIS's response."""
+    """Send a prompt to Gemini and return a validated JARVIS response."""
 
     memory = load_memory()
 
     try:
-
         response = client.models.generate_content(
-            model = "gemini-3.5-flash-lite",
+            model="gemini-3.5-flash-lite",
             contents=f"""
             Known information about the user:
             {json.dumps(memory)}
-            
+
             User's current request:
             {prompt}
             """,
-            config = {
+            config={
                 "system_instruction": SYSTEM_INSTRUCTIONS,
-                "response_mime_type": "application/json"
-            }
+                "response_mime_type": "application/json",
+            },
         )
 
-        return json.loads(response.text)
+        data = json.loads(response.text)
+
+        return parse_response(data)
 
     except Exception as error:
         print(f"JARVIS AI error: {error}")
 
-        return {
-            "intent": "chat",
-            "response": "I'm having trouble reaching my AI services at the moment."
-        }
+        return JARVISResponse(
+            intent=Intent.CHAT,
+            response="I'm having trouble reaching my AI services at the moment.",
+        )
+
 
 if __name__ == "__main__":
     answer = ask_jarvis("JARVIS, open Chrome.")
