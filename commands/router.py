@@ -1,4 +1,6 @@
 from commands.applications import open_application
+from models.responses import CommandRequest
+
 
 class CommandRouter:
     """Route JARVIS commands to their registered handlers."""
@@ -12,15 +14,15 @@ class CommandRouter:
         """Register a handler for a command."""
         self._handlers[command_name] = handler
 
-    def dispatch(self, command_name, target=None, **kwargs):
-        """Dispatch a command to its registered handler."""
+    def dispatch(self, request: CommandRequest, **kwargs):
+        """Dispatch a structured command request to its handler."""
 
-        handler = self._handlers.get(command_name)
+        handler = self._handlers.get(request.command)
 
         if not handler:
             return (
                 False,
-                f"I don't know how to perform {command_name} yet."
+                f"I don't know how to perform {request.command} yet."
             )
-        
-        return handler(target, **kwargs)
+
+        return handler(request.target, **kwargs)
