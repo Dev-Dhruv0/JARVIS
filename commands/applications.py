@@ -8,87 +8,92 @@ from commands.application_resolver import (
 
 from commands.application_launcher import launch_application
 
+
 def normalize_name(name):
     """Normalize an application name for comparison."""
 
     return " ".join(name.lower().strip().split())
 
+
 def find_application(application, applications):
-    """Find an application from dynamically discovered applications."""
+    """Find the best matching application from discovered applications."""
 
     target = normalize_name(application)
     target_words = set(target.split())
 
-    # 1. Exact match.
+    if not target_words:
+        return None, None
+
+    # 1. Exact application name.
     for name, executable in applications.items():
         if normalize_name(name) == target:
             return executable, None
-        
-    # 2. Direct partial match.
-    partial_matches = []
+
+    # 2. Prefer candidates whose complete name is represented by the
+    #    requested phrase. This handles requests such as "open Store"
+    #    without allowing an unrelated shared word to win.
+    contained_matches = []
+
+    for name, executable in applications.items():
+        normalized_name = normalize_name(name)
+        application_words = set(normalized_name.split())
+
+        if application_words.issubset(target_words):
+            contained_matches.append(
+                (
+                    name,
+                    executable,
+                    len(application_words),
+                )
+            )
+
+    if contained_matches:
+        contained_matches.sort(
+            key=lambda match: match[2],
+            reverse=True,
+        )
+
+        best_score = contained_matches[0][2]
+        best_matches = [
+            match
+            for match in contained_matches
+            if match[2] == best_score
+        ]
+
+        if len(best_matches) == 1:
+            return best_matches[0][1], None
+
+    # 3. Prefer candidates containing every requested word.
+    complete_matches = []
 
     for name, executable in applications.items():
         normalized_name = normalize_name(name)
         application_words = set(normalized_name.split())
 
         if target_words.issubset(application_words):
-            word_matches.append(
-                (name, executable)
-            )
-
-    if len(partial_matches) == 1:
-        return partial_matches[0][1], None
-
-    if len(partial_matches) > 1:
-        names = ", ".join(name.title() for name, _ in partial_matches[:5])
-
-        return (
-            None,
-            f"I found multiple applications matching {application}: {names}.",
-        )
-    
-    # 3. Word-based matching.
-    target_words = set(target.split())
-
-    matches = []
-
-    for name, executable in applications.items():
-        normalized_name = normalize_name(name)
-        application_words = set(
-            normalized_name.split()
-        )
-
-        shared_words = (
-            target_words & application_words
-        )
-
-        if shared_words:
-            matches.append(
+            complete_matches.append(
                 (
                     name,
                     executable,
-                    len(shared_words),
+                    len(application_words),
                 )
             )
-        
-    if matches:
-         # Highest number of shared words wins.
-        matches.sort(
-            key = lambda match: match[2],
-              reverse = True,
-         )
 
-        best_score = matches[0][2]
+    if complete_matches:
+        complete_matches.sort(
+            key=lambda match: match[2],
+        )
 
+        best_score = complete_matches[0][2]
         best_matches = [
             match
-            for match in matches
+            for match in complete_matches
             if match[2] == best_score
         ]
 
         if len(best_matches) == 1:
             return best_matches[0][1], None
-            
+
         names = ", ".join(
             match[0].title()
             for match in best_matches[:5]
@@ -96,10 +101,67 @@ def find_application(application, applications):
 
         return (
             None,
-            f"I found multiple applications matching "
-            f"{application}: {names}.",
-        )    
+            f"I found multiple applications matching {application}: {names}.",
+        )
+
+    # 4. Fall back to shared-word matching, but score candidates by how
+    #    much of their own name matched. This prevents a generic shared
+    #    word such as "microsoft" from creating false ambiguity.
+    matches = []
+
+    for name, executable in applications.items():
+        normalized_name = normalize_name(name)
+        application_words = set(normalized_name.split())
+        shared_words = target_words & application_words
+
+        if shared_words:
+            matches.append(
+                (
+                    name,
+                    executable,
+                    len(shared_words),
+                    len(application_words),
+                )
+            )
+
+    if matches:
+        matches.sort(
+            key=lambda match: (
+                match[2],
+                match[2] / match[3],
+            ),
+            reverse=True,
+        )
+
+        best_score = (
+            matches[0][2],
+            matches[0][2] / matches[0][3],
+        )
+
+        best_matches = [
+            match
+            for match in matches
+            if (
+                match[2],
+                match[2] / match[3],
+            ) == best_score
+        ]
+
+        if len(best_matches) == 1:
+            return best_matches[0][1], None
+
+        names = ", ".join(
+            match[0].title()
+            for match in best_matches[:5]
+        )
+
+        return (
+            None,
+            f"I found multiple applications matching {application}: {names}.",
+        )
+
     return None, None
+
 
 def resolve_application_target(application_path):
     """
@@ -117,7 +179,7 @@ def resolve_application_target(application_path):
 
         if resolved["target"]:
             return resolved
-        
+
         return {
             "target": None,
             "arguments": "",
@@ -140,6 +202,7 @@ def resolve_application_target(application_path):
         "shortcut": None,
     }
 
+
 def open_application(application):
     """Find and launch an application dynamically."""
 
@@ -147,21 +210,19 @@ def open_application(application):
 
     if not application:
         return False, "You didn't specify an application."
-    
+
     applications = discover_applications()
 
     application_path, error = find_application(
         application,
-        applications
+        applications,
     )
 
     if error:
         return False, error
 
     if application_path:
-        resolved = resolve_application_target(
-            application_path
-        )
+        resolved = resolve_application_target(application_path)
 
         target = resolved["target"]
 
@@ -171,7 +232,7 @@ def open_application(application):
                 resolved["arguments"],
                 resolved["working_directory"],
             )
-        
+
         shortcut = resolved.get("shortcut")
 
         if shortcut:
@@ -179,23 +240,25 @@ def open_application(application):
                 shortcut,
                 working_directory=shortcut.parent,
             )
-        
+
         return (
             False,
-            f"I couldn't resolve the application {application}."
+            f"I couldn't resolve the application {application}.",
         )
-    
-    # If the application wasn't found in the Start Menu,
+
+    # If the application wasn't found in the discovered applications,
     # try Windows PATH as a fallback.
     executable = find_in_path(application)
 
     if executable:
         return launch_application(executable)
-    
+
     return (
-        False, f"I couldn't find an application matching {application}.",
+        False,
+        f"I couldn't find an application matching {application}.",
     )
 
-if __name__ =="__main__":
+
+if __name__ == "__main__":
     success, message = open_application("chrome")
     print(message)
