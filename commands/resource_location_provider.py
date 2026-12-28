@@ -1,5 +1,6 @@
 from commands.file_resolver import KNOWN_FOLDERS, resolve_known_folder
 from models.resource_locations import ResourceSearchLocation
+from commands.resource_location_config import load_configured_locations
 
 
 class ResourceLocationProvider:
@@ -20,5 +21,7 @@ class ResourceLocationProvider:
                     name=folder_name,
                 )
             )
+
+        locations.extend(load_configured_locations())
 
         return tuple(locations)
