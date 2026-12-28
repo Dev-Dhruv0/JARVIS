@@ -1,9 +1,9 @@
 import os
 
-from commands.resource_resolver import resolve_resource_target
+from commands.resources.resolver import resolve_resource_target
 from models.capabilities import Capability, CapabilityResult
 from models.responses import CommandRequest
-from models.resolution import ResolutionStatus
+from models.resources import ResolutionStatus
 
 
 class FileCapability(Capability):
