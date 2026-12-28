@@ -3,3 +3,4 @@ elevenlabs
 google-genai
 SpeechRecognition
 PyAudio
+pywin32
