@@ -1,30 +1,6 @@
 from pathlib import Path
 
-from commands.file_resolver import resolve_known_folder
-
-
-KNOWN_SEARCH_FOLDERS = (
-    "desktop",
-    "documents",
-    "downloads",
-    "pictures",
-    "videos",
-    "music",
-)
-
-
-def get_search_roots() -> tuple[Path, ...]:
-    """Return the actual Windows locations of the user's known folders."""
-
-    roots = []
-
-    for folder_name in KNOWN_SEARCH_FOLDERS:
-        folder = resolve_known_folder(folder_name)
-
-        if folder is not None and folder.exists():
-            roots.append(folder)
-
-    return tuple(roots)
+from commands.resource_location_provider import ResourceLocationProvider
 
 
 def discover_resource(
@@ -38,7 +14,11 @@ def discover_resource(
     if not target:
         return []
 
-    roots = search_roots if search_roots is not None else get_search_roots()
+    if search_roots is None:
+        locations = ResourceLocationProvider().get_locations()
+        roots = tuple(location.path for location in locations)
+    else:
+        roots = search_roots
 
     matches = []
 
