@@ -6,7 +6,7 @@ class WindowsAudioController:
             from pycaw.pycaw import AudioUtilities
         except ImportError as error:
             raise RuntimeError(
-                "Windows audio control requires the 'pycaw' package.'"
+                "Windows audio control requires the 'pycaw' package."
             ) from error
 
         self._device = AudioUtilities.GetSpeakers()
