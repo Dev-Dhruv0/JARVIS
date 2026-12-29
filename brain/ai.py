@@ -102,14 +102,9 @@ volume_down
 
 set_volume
 - Use when the user wants to set the system volume to a specific level.
-- Preserve the exact numeric value explicitly requested by the user in the target.
-- Do not clamp, cap, normalize, round, or silently correct the requested value.
-- The capability layer is responsible for validating whether the value is within the valid 0 to 100 percent range.
-- The target should contain only the requested numeric value, without the percent sign.
+- The target should contain only the requested numeric percentage from 0 to 100.
 - Example: "Set the volume to 40 percent" -> target "40"
 - Example: "Make the volume 75%" -> target "75"
-- Example: "Set the volume to 110%" -> target "110"
-- Example: "Set the volume to 500%" -> target "500"
 
 mute
 - Use when the user wants to mute the system audio.
@@ -165,24 +160,6 @@ Return:
     "intent": "command",
     "command": "set_volume",
     "target": "40"
-}
-
-User: "Set the volume to 110%"
-
-Return:
-{
-    "intent": "command",
-    "command": "set_volume",
-    "target": "110"
-}
-
-User: "Set the volume to 500%"
-
-Return:
-{
-    "intent": "command",
-    "command": "set_volume",
-    "target": "500"
 }
 
 User: "Open my Downloads folder"
@@ -291,4 +268,4 @@ def ask_jarvis(prompt):
 if __name__ == "__main__":
     answer = ask_jarvis("JARVIS, open Chrome.")
     print("JARVIS:", answer)
-"""
+""
