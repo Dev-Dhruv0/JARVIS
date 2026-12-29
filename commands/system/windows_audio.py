@@ -15,12 +15,12 @@ class WindowsAudioController:
     def volume_up(self) -> None:
         """Increase the system volume by one Windows volume step."""
 
-        self._volume.VolumeStepUp()
+        self._volume.VolumeStepUp(None)
 
     def volume_down(self) -> None:
         """Decrease the system volume by one Windows volume step."""
 
-        self._volume.VolumeStepDown()
+        self._volume.VolumeStepDown(None)
 
     def mute(self) -> None:
         """Mute the system audio output."""
