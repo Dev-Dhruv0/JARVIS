@@ -93,6 +93,22 @@ open_application
 - The target should be the application's name.
 - Example: "Open Chrome" -> target "chrome"
 
+volume_up
+- Use when the user wants to increase the system volume.
+- The target should be null.
+
+volume_down
+- Use when the user wants to decrease the system volume.
+- The target should be null.
+
+mute
+- Use when the user wants to mute the system audio.
+- The target should be null.
+
+unmute
+- Use when the user wants to unmute the system audio.
+- The target should be null.
+
 open_file
 - Use when the user wants to open a file or folder.
 - The target may be:
