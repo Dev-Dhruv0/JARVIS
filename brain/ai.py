@@ -1,5 +1,6 @@
 import os
 import json
+import re
 
 from dotenv import load_dotenv
 from google import genai
@@ -21,7 +22,6 @@ if not api_key:
     raise ValueError("GEMINI_API_KEY is not set in .env")
 
 client = genai.Client(api_key=api_key)
-
 
 SYSTEM_INSTRUCTIONS = """
 You are JARVIS, a sophisticated personal AI assistant.
@@ -93,6 +93,31 @@ open_application
 - The target should be the application's name.
 - Example: "Open Chrome" -> target "chrome"
 
+volume_up
+- Use when the user wants to increase the system volume.
+- The target should be null.
+
+volume_down
+- Use when the user wants to decrease the system volume.
+- The target should be null.
+
+set_volume
+- Use when the user wants to set the system volume to a specific level.
+- Preserve the exact numeric value explicitly requested by the user in the target.
+- Do not clamp, cap, normalize, round, or otherwise modify the requested value.
+- The capability layer is responsible for validating whether the value is within the valid range.
+- The target should contain only the requested numeric value, without the percent sign.
+- Example: "Set the volume to 40 percent" -> target "40"
+- Example: "Make the volume 75%" -> target "75"
+
+mute
+- Use when the user wants to mute the system audio.
+- The target should be null.
+
+unmute
+- Use when the user wants to unmute the system audio.
+- The target should be null.
+
 open_file
 - Use when the user wants to open a file or folder.
 - The target may be:
@@ -123,6 +148,24 @@ Return:
     "target": "notepad"
 }
 
+User: "Increase the volume"
+
+Return:
+{
+    "intent": "command",
+    "command": "volume_up",
+    "target": null
+}
+
+User: "Set the volume to 40 percent"
+
+Return:
+{
+    "intent": "command",
+    "command": "set_volume",
+    "target": "40"
+}
+
 User: "Open my Downloads folder"
 
 Return:
@@ -141,13 +184,13 @@ Return:
     "target": "documents"
 }
 
-User: "Open C:\\Projects"
+User: "Open C:\Projects"
 
 Return:
 {
     "intent": "command",
     "command": "open_file",
-    "target": "C:\\Projects"
+    "target": "C:\Projects"
 }
 
 User: "What is Python?"
@@ -160,7 +203,26 @@ Return:
 """
 
 
-def parse_response(data):
+def _preserve_explicit_volume_target(prompt, command_request):
+    """Preserve an explicitly requested numeric volume from the user's input."""
+
+    if command_request.command != "set_volume":
+        return command_request
+
+    match = re.search(
+        r"\bvolume\b.*?\b(?:to|at)\s*(\d+(?:\.\d+)?)\s*%?",
+        prompt,
+        flags=re.IGNORECASE,
+    )
+
+    if match is None:
+        return command_request
+
+    command_request.target = match.group(1)
+    return command_request
+
+
+def parse_response(data, prompt):
     """Convert Gemini's JSON into the JARVIS response schema."""
 
     intent = Intent(data["intent"])
@@ -172,12 +234,19 @@ def parse_response(data):
         )
 
     if intent is Intent.COMMAND:
+        command_request = CommandRequest(
+            command=data["command"],
+            target=data.get("target"),
+        )
+
+        command_request = _preserve_explicit_volume_target(
+            prompt,
+            command_request,
+        )
+
         return JARVISResponse(
             intent=intent,
-            command=CommandRequest(
-                command=data["command"],
-                target=data.get("target"),
-            ),
+            command=command_request,
         )
 
     if intent is Intent.REMEMBER:
@@ -215,7 +284,7 @@ def ask_jarvis(prompt):
 
         data = json.loads(response.text)
 
-        return parse_response(data)
+        return parse_response(data, prompt)
 
     except Exception as error:
         print(f"JARVIS AI error: {error}")
@@ -229,3 +298,4 @@ def ask_jarvis(prompt):
 if __name__ == "__main__":
     answer = ask_jarvis("JARVIS, open Chrome.")
     print("JARVIS:", answer)
+""

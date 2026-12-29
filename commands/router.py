@@ -1,5 +1,6 @@
 from commands.capabilities.application import ApplicationCapability
 from commands.capabilities.file import FileCapability
+from commands.capabilities.system import SystemCapability
 from commands.capability_registry import CapabilityRegistry
 from models.responses import CommandRequest
 
@@ -17,6 +18,7 @@ class CommandRouter:
         registry = CapabilityRegistry()
         registry.register(ApplicationCapability())
         registry.register(FileCapability())
+        registry.register(SystemCapability())
         return registry
 
     def register(self, capability):
