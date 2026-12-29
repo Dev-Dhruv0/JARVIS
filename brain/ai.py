@@ -22,7 +22,6 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-
 SYSTEM_INSTRUCTIONS = """
 You are JARVIS, a sophisticated personal AI assistant.
 
@@ -101,6 +100,12 @@ volume_down
 - Use when the user wants to decrease the system volume.
 - The target should be null.
 
+set_volume
+- Use when the user wants to set the system volume to a specific level.
+- The target should contain only the requested numeric percentage from 0 to 100.
+- Example: "Set the volume to 40 percent" -> target "40"
+- Example: "Make the volume 75%" -> target "75"
+
 mute
 - Use when the user wants to mute the system audio.
 - The target should be null.
@@ -139,6 +144,24 @@ Return:
     "target": "notepad"
 }
 
+User: "Increase the volume"
+
+Return:
+{
+    "intent": "command",
+    "command": "volume_up",
+    "target": null
+}
+
+User: "Set the volume to 40 percent"
+
+Return:
+{
+    "intent": "command",
+    "command": "set_volume",
+    "target": "40"
+}
+
 User: "Open my Downloads folder"
 
 Return:
@@ -157,13 +180,13 @@ Return:
     "target": "documents"
 }
 
-User: "Open C:\\Projects"
+User: "Open C:\Projects"
 
 Return:
 {
     "intent": "command",
     "command": "open_file",
-    "target": "C:\\Projects"
+    "target": "C:\Projects"
 }
 
 User: "What is Python?"
@@ -245,3 +268,4 @@ def ask_jarvis(prompt):
 if __name__ == "__main__":
     answer = ask_jarvis("JARVIS, open Chrome.")
     print("JARVIS:", answer)
+""
