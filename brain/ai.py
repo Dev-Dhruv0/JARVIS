@@ -1,5 +1,6 @@
 import os
 import json
+import re
 
 from dotenv import load_dotenv
 from google import genai
@@ -102,7 +103,10 @@ volume_down
 
 set_volume
 - Use when the user wants to set the system volume to a specific level.
-- The target should contain only the requested numeric percentage from 0 to 100.
+- Preserve the exact numeric value explicitly requested by the user in the target.
+- Do not clamp, cap, normalize, round, or otherwise modify the requested value.
+- The capability layer is responsible for validating whether the value is within the valid range.
+- The target should contain only the requested numeric value, without the percent sign.
 - Example: "Set the volume to 40 percent" -> target "40"
 - Example: "Make the volume 75%" -> target "75"
 
@@ -199,7 +203,26 @@ Return:
 """
 
 
-def parse_response(data):
+def _preserve_explicit_volume_target(prompt, command_request):
+    """Preserve an explicitly requested numeric volume from the user's input."""
+
+    if command_request.command != "set_volume":
+        return command_request
+
+    match = re.search(
+        r"\bvolume\b.*?\b(?:to|at)\s*(\d+(?:\.\d+)?)\s*%?",
+        prompt,
+        flags=re.IGNORECASE,
+    )
+
+    if match is None:
+        return command_request
+
+    command_request.target = match.group(1)
+    return command_request
+
+
+def parse_response(data, prompt):
     """Convert Gemini's JSON into the JARVIS response schema."""
 
     intent = Intent(data["intent"])
@@ -211,12 +234,19 @@ def parse_response(data):
         )
 
     if intent is Intent.COMMAND:
+        command_request = CommandRequest(
+            command=data["command"],
+            target=data.get("target"),
+        )
+
+        command_request = _preserve_explicit_volume_target(
+            prompt,
+            command_request,
+        )
+
         return JARVISResponse(
             intent=intent,
-            command=CommandRequest(
-                command=data["command"],
-                target=data.get("target"),
-            ),
+            command=command_request,
         )
 
     if intent is Intent.REMEMBER:
@@ -254,7 +284,7 @@ def ask_jarvis(prompt):
 
         data = json.loads(response.text)
 
-        return parse_response(data)
+        return parse_response(data, prompt)
 
     except Exception as error:
         print(f"JARVIS AI error: {error}")
