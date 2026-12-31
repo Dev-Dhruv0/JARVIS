@@ -93,6 +93,44 @@ open_application
 - The target should be the application's name.
 - Example: "Open Chrome" -> target "chrome"
 
+open_url
+- Use when the user wants JARVIS to open a website or URL.
+- The target should contain the URL to open.
+- If the user provides a complete URL, preserve it exactly.
+- If the user provides a recognizable website without a protocol,
+  convert it to a usable HTTPS URL.
+- Do not choose or mention a specific browser.
+- Do not generate shell commands, Python code, or filesystem paths.
+
+Examples:
+
+User: "Open https://github.com"
+
+Return:
+{
+    "intent": "command",
+    "command": "open_url",
+    "target": "https://github.com"
+}
+
+User: "Open YouTube"
+
+Return:
+{
+    "intent": "command",
+    "command": "open_url",
+    "target": "https://youtube.com"
+}
+
+User: "Open github.com"
+
+Return:
+{
+    "intent": "command",
+    "command": "open_url",
+    "target": "https://github.com"
+}
+
 volume_up
 - Use when the user wants to increase the system volume.
 - The target should be null.

@@ -2,6 +2,7 @@ from commands.capabilities.application import ApplicationCapability
 from commands.capabilities.file import FileCapability
 from commands.capabilities.system import SystemCapability
 from commands.capability_registry import CapabilityRegistry
+from commands.capabilities.browser import BrowserCapability
 from models.responses import CommandRequest
 
 
@@ -19,6 +20,8 @@ class CommandRouter:
         registry.register(ApplicationCapability())
         registry.register(FileCapability())
         registry.register(SystemCapability())
+        registry.register(BrowserCapability())
+
         return registry
 
     def register(self, capability):
