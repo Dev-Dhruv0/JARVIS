@@ -131,6 +131,24 @@ Return:
     "target": "https://github.com"
 }
 
+search_web
+- Use when the user wants JARVIS to search the web.
+- The target should contain only the user's search query.
+- Do not generate a search-engine URL.
+- Do not choose a search provider.
+- Do not generate Python code or shell commands.
+
+Example:
+
+User: "Search the web for Python decorators"
+
+Return:
+{
+    "intent": "command",
+    "command": "search_web",
+    "target": "Python decorators"
+}
+
 volume_up
 - Use when the user wants to increase the system volume.
 - The target should be null.
