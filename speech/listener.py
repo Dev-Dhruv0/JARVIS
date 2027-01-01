@@ -1,61 +1,89 @@
 import time
+from collections import deque
 
 import speech_recognition as sr
 
+from speech.audio.microphone import MicrophoneAudioCapture
+from speech.vad.collector import SpeechAudioCollector
+from speech.vad.segment import SpeechSegmentDetector
+from speech.vad.silero import SileroVAD
+
 
 class VoiceListener:
-    """Handle microphone input and speech recognition."""
+    """Handle microphone input, VAD, and speech recognition."""
 
     def __init__(self):
         self._recognizer = sr.Recognizer()
+        self._capture = MicrophoneAudioCapture()
+        self._vad = SileroVAD()
+        self._detector = SpeechSegmentDetector()
+        self._collector = SpeechAudioCollector()
 
-        self._recognizer.pause_threshold = 1.0
-        self._recognizer.non_speaking_duration = 0.5
-
-        self._microphone = sr.Microphone()
+        self._pre_roll = deque(maxlen=6)
 
         print("[JARVIS] Microphone:")
-        print(f"  Name: {self._microphone.device_index}")
-        print(f"  Sample Rate: {self._microphone.SAMPLE_RATE}")
-        print(f"  Chunk size: {self._microphone.CHUNK}")
-
-    def calibrate(self) -> None:
-        """Calibrate the microphone for the current environment."""
-
-        with self._microphone as source:
-            print("[JARVIS] Calibrating microphone...")
-            self._recognizer.adjust_for_ambient_noise(
-                source,
-                duration=1,
-            )
-
-        print("[JARVIS] Microphone calibrated.")
+        print(f"  Sample Rate: {self._capture.sample_rate}")
+        print(f"  Sample width: {self._capture.sample_width}")
 
     def listen(self) -> str:
-        """Listen for speech and return the recognized text."""
+        """Listen for speech using VAD and return the recognized text."""
 
         listen_start = time.perf_counter()
+        speech_started = False
+        speech_deadline = listen_start + 5.0
 
-        with self._microphone as source:
+        self._capture.start()
+
+        try:
             print("[JARVIS] Listening...")
 
-            try:
-                audio = self._recognizer.listen(
-                    source,
-                    timeout=5,
-                    phrase_time_limit=None,
+            while True:
+                frame = self._capture.read()
+                probability = self._vad.get_speech_probability(
+                    frame,
+                    self._capture.sample_rate,
                 )
 
-            except sr.WaitTimeoutError:
-                print("[JARVIS] I didn't hear anything.")
-                return ""
+                ended = self._detector.update(probability)
 
-        listen_end = time.perf_counter()
+                if self._detector.state.value == "speaking":
+                    if not speech_started:
+                        self._collector.start()
+                        for buffered_frame in self._pre_roll:
+                            self._collector.add(buffered_frame)
+                        speech_started = True
+                        print("[JARVIS] Speech started.")
 
-        print(
-            f"[JARVIS] Speech capture: "
-            f"{listen_end - listen_start:.2f}s"
-        )
+                    self._collector.add(frame)
+                else:
+                    self._pre_roll.append(frame)
+
+                if ended:
+                    segment = self._collector.finish(
+                        self._capture.sample_rate,
+                    )
+                    self._pre_roll.clear()
+                    break
+
+                if not speech_started and time.perf_counter() >= speech_deadline:
+                    print("[JARVIS] I didn't hear anything.")
+                    return ""
+
+            listen_end = time.perf_counter()
+
+            print(
+                f"[JARVIS] Speech capture: "
+                f"{listen_end - listen_start:.2f}s"
+            )
+
+            audio = sr.AudioData(
+                segment.audio,
+                segment.sample_rate,
+                self._capture.sample_width,
+            )
+
+        finally:
+            self._capture.stop()
 
         recognition_start = time.perf_counter()
 
@@ -95,17 +123,21 @@ class VoiceListener:
             print("[JARVIS] Speech recognition service is unavailable.")
             return ""
 
+    def close(self) -> None:
+        """Release microphone capture resources."""
+        self._capture.close()
+
 
 _listener = VoiceListener()
-
-
-def calibrate():
-    """Calibrate the shared voice listener."""
-
-    _listener.calibrate()
 
 
 def listen():
     """Listen using the shared voice listener."""
 
     return _listener.listen()
+
+
+def close():
+    """Close the shared voice listener."""
+
+    _listener.close()
