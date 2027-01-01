@@ -26,7 +26,7 @@ class BrowserCapability(Capability):
             message=f"I don't know how to perform {request.command} yet.",
         )
 
-    def open_url(self, request: CommandRequest) -> CapabilityResult:
+    def _open_url(self, request: CommandRequest) -> CapabilityResult:
         if not request.target:
             return CapabilityResult(
                 success=False,
@@ -69,5 +69,5 @@ class BrowserCapability(Capability):
         
         return CapabilityResult(
             success=True,
-            message=f"Opening {request.target}.",
+            message=f"Searching for {request.target}.",
         )
