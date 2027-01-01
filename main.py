@@ -1,5 +1,6 @@
+import time
 from brain.ai import ask_jarvis
-from speech.listener import listen
+from speech.listener import listen, calibrate
 from speech.speaker import speak
 from memory.memory import recall, remember
 from commands.router import CommandRouter
@@ -17,6 +18,8 @@ def main():
 
     router = CommandRouter()
 
+    calibrate()
+
     while True:
         user_input = listen()
 
@@ -27,7 +30,16 @@ def main():
             speak("Goodbye, sir.")
             break
 
+        ai_start = time.perf_counter()
+
         result = ask_jarvis(user_input)
+
+        ai_end = time.perf_counter()
+
+        print(
+            f"[JARVIS] AI processing: "
+            f"{ai_end - ai_start: 2f}s"
+        )
 
         if result.intent is Intent.REMEMBER:
             memory = result.remember
@@ -38,7 +50,16 @@ def main():
         elif result.intent is Intent.COMMAND:
             command = result.command
 
+            execution_start = time.perf_counter()
+
             success, message = router.dispatch(command)
+
+            execution_end = time.perf_counter()
+
+            print(
+                f"[JARVIS] Capability execution:"
+                f"{execution_end - execution_start: 2f}s"
+            )
 
             speak(message)
 
