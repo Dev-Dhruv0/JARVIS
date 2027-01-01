@@ -63,6 +63,13 @@ class VoiceListener:
                         self._capture.sample_rate,
                     )
                     self._pre_roll.clear()
+
+                    print(
+                        f"[JARVIS] VAD endpoint: "
+                        f"speech={self._detector.speech_duration:.2f}s, "
+                        f"silence={self._detector.last_silence_duration:.2f}s"
+                    )
+
                     break
 
                 if not speech_started and time.perf_counter() >= speech_deadline:
