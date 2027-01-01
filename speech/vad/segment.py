@@ -31,10 +31,36 @@ class SpeechSegmentDetector:
 
         self._state = SpeechState.WAITING
         self._silence_started_at: float | None = None
+        self._speech_started_at: float | None = None
+        self._last_silence_duration = 0.0
 
     @property
     def state(self) -> SpeechState:
         return self._state
+
+    @property
+    def silence_duration(self) -> float:
+        """Return the current continuous silence duration."""
+
+        if self._silence_started_at is None:
+            return 0.0
+
+        return time.monotonic() - self._silence_started_at
+
+    @property
+    def speech_duration(self) -> float:
+        """Return the current speech segment duration."""
+
+        if self._speech_started_at is None:
+            return 0.0
+
+        return time.monotonic() - self._speech_started_at
+
+    @property
+    def last_silence_duration(self) -> float:
+        """Return the silence duration that ended the last segment."""
+
+        return self._last_silence_duration
 
     def update(self, probability: float) -> bool:
         """
@@ -48,6 +74,7 @@ class SpeechSegmentDetector:
         if self._state is SpeechState.WAITING:
             if probability >= self._start_threshold:
                 self._state = SpeechState.SPEAKING
+                self._speech_started_at = now
 
             return False
 
@@ -56,8 +83,10 @@ class SpeechSegmentDetector:
                 self._silence_started_at = now
 
             if now - self._silence_started_at >= self._end_silence_duration:
+                self._last_silence_duration = now - self._silence_started_at
                 self._state = SpeechState.WAITING
                 self._silence_started_at = None
+                self._speech_started_at = None
                 return True
         else:
             self._silence_started_at = None
