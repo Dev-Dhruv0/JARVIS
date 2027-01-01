@@ -1,11 +1,11 @@
 import time
 
 from brain.ai import ask_jarvis
+from commands.router import CommandRouter
+from memory.memory import recall, remember
+from models.responses import Intent
 from speech.listener import close, listen
 from speech.speaker import speak
-from memory.memory import recall, remember
-from commands.router import CommandRouter
-from models.responses import Intent
 
 
 def main():
@@ -15,7 +15,7 @@ def main():
     if name:
         print(f"Welcome back, {name}.")
 
-    print("Type 'exit' to shut down.\\n")
+    print("Type 'exit' to shut down.\n")
 
     router = CommandRouter()
 
@@ -57,7 +57,7 @@ def main():
                 execution_end = time.perf_counter()
 
                 print(
-                    f"[JARVIS] Capability execution:"
+                    f"[JARVIS] Capability execution: "
                     f"{execution_end - execution_start: 2f}s"
                 )
 
