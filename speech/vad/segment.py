@@ -33,6 +33,7 @@ class SpeechSegmentDetector:
         self._silence_started_at: float | None = None
         self._speech_started_at: float | None = None
         self._last_silence_duration = 0.0
+        self._last_speech_duration = 0.0
 
     @property
     def state(self) -> SpeechState:
@@ -55,6 +56,12 @@ class SpeechSegmentDetector:
             return 0.0
 
         return time.monotonic() - self._speech_started_at
+
+    @property
+    def last_speech_duration(self) -> float:
+        """Return the speech duration of the last completed segment."""
+
+        return self._last_speech_duration
 
     @property
     def last_silence_duration(self) -> float:
@@ -83,6 +90,11 @@ class SpeechSegmentDetector:
                 self._silence_started_at = now
 
             if now - self._silence_started_at >= self._end_silence_duration:
+                if self._speech_started_at is not None:
+                    self._last_speech_duration = (
+                        now - self._speech_started_at
+                    )
+                    
                 self._last_silence_duration = now - self._silence_started_at
                 self._state = SpeechState.WAITING
                 self._silence_started_at = None

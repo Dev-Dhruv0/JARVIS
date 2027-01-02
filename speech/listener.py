@@ -66,7 +66,7 @@ class VoiceListener:
 
                     print(
                         f"[JARVIS] VAD endpoint: "
-                        f"speech={self._detector.speech_duration:.2f}s, "
+                        f"speech={self._detector.last_speech_duration:.2f}s, "
                         f"silence={self._detector.last_silence_duration:.2f}s"
                     )
 
