@@ -17,12 +17,14 @@ def main():
 
     try:
         while True:
-            user_input = listen()
+            user_input = core.listen(listen)
 
             if not user_input:
+                core.state_manager.set_state(core.state_manager.state)
                 continue
 
             if user_input.lower() == "exit":
+                core.state_manager.set_state(core.state_manager.state)
                 speak("Goodbye, sir.")
                 break
 
