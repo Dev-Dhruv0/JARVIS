@@ -33,6 +33,9 @@ class JARVISCore:
         except Exception:
             self._state_manager.set_state(LifecycleState.ERROR)
             raise
+        finally:
+            if self._state_manager.state is LifecycleState.LISTENING:
+                self._state_manager.set_state(LifecycleState.IDLE)
 
     def process_input(self, user_input: str) -> None:
         """Process one user input through the current JARVIS pipeline."""
@@ -54,7 +57,7 @@ class JARVISCore:
                 memory = result.remember
 
                 remember(memory.key, memory.value)
-                self._speak(
+                self.speak(
                     f"I'll remember that sir, {memory.value}."
                 )
 
@@ -72,16 +75,16 @@ class JARVISCore:
                     f"{execution_end - execution_start: 2f}s"
                 )
 
-                self._speak(message)
+                self.speak(message)
 
             else:
-                self._speak(result.response)
+                self.speak(result.response)
 
         except Exception:
             self._state_manager.set_state(LifecycleState.ERROR)
             raise
 
-    def _speak(self, text: str) -> None:
+    def speak(self, text: str) -> None:
         """Speak a response and return to idle when finished."""
         self._state_manager.set_state(LifecycleState.SPEAKING)
 
