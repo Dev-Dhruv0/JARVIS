@@ -1,7 +1,6 @@
 from core.core import JARVISCore
 from memory.memory import recall
 from speech.listener import close, listen
-from speech.speaker import speak
 
 
 def main():
@@ -20,12 +19,10 @@ def main():
             user_input = core.listen(listen)
 
             if not user_input:
-                core.state_manager.set_state(core.state_manager.state)
                 continue
 
             if user_input.lower() == "exit":
-                core.state_manager.set_state(core.state_manager.state)
-                speak("Goodbye, sir.")
+                core.speak("Goodbye, sir.")
                 break
 
             core.process_input(user_input)
