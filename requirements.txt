@@ -5,3 +5,7 @@ SpeechRecognition
 PyAudio
 pywin32
 pycaw
+torch
+silero-vad
+numpy
+onnxruntime

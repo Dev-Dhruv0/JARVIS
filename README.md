@@ -19,6 +19,10 @@ A personal AI assistant built with Python, designed to evolve into a modular, ex
 - Windows Known Folder resolution for locations such as Desktop, Documents, Downloads, Pictures, Videos, and Music
 - Resource discovery by filename or folder name inside configured search locations
 - Resource resolution with explicit outcomes for resolved, ambiguous, and not-found targets
+- Configurable resource search locations
+- Windows system audio control including volume, mute, and absolute volume adjustment
+- Browser URL opening using the system default browser
+- Web search through an extensible search-provider abstraction
 - Capability-based command architecture designed for future expansion
 
 ## Architecture
@@ -124,6 +128,8 @@ Current capabilities include:
 ```text
 ApplicationCapability
 FileCapability
+SystemCapability
+BrowserCapability
 ```
 
 The capability registry allows additional functionality to be registered without rewriting the command router.
@@ -148,16 +154,20 @@ JARVIS/
 ├── brain/
 │   └── ai.py
 ├── commands/
-│   ├── application_launcher.py
-│   ├── application_target.py
-│   ├── applications.py
+│   ├── capabilities/
+│   │   ├── application.py
+│   │   ├── browser.py
+│   │   ├── file.py
+│   │   └── system.py
+│   ├── applications/
+│   ├── browser/
+│   │   ├── search.py
+│   │   └── windows.py
+│   ├── resources/
+│   ├── system/
+│   │   └── windows_audio.py
 │   ├── capability_registry.py
-│   ├── file_resolver.py
-│   ├── resource_discovery.py
-│   ├── resource_resolver.py
-│   └── capabilities/
-│       ├── application.py
-│       └── file.py
+│   └── router.py
 ├── memory/
 │   └── memory.py
 ├── models/
@@ -209,7 +219,7 @@ ElevenLabs voice output is integrated but can be disabled during development to 
 
 The voice → AI → structured response → command → capability pipeline is working.
 
-Current development is focused on building a reliable, extensible computer-control foundation rather than adding isolated one-off commands.
+Current development is focused on building a reliable, extensible computer-control and voice-interaction foundation rather than adding isolated one-off commands.
 
 ## Roadmap
 
@@ -229,10 +239,19 @@ Current development is focused on building a reliable, extensible computer-contr
 - [x] Windows Known Folder resolution
 - [x] Resource discovery
 - [x] Resource resolution
-- [ ] Configurable resource search locations
-- [ ] System controls
+- [x] Configurable resource search locations
+- [x] System audio controls
 - [ ] Window management
-- [ ] Browser capabilities
+- [x] Browser URL opening
+- [x] Web search
+
+### Voice Pipeline
+- [x] Voice input
+- [x] Long-form speech recognition
+- [x] Startup microphone calibration
+- [x] Speech capture latency improvements
+- [ ] Voice Activity Detection (VAD)
+- [ ] Explicit voice pipeline state management
 
 ### Intelligence
 - [ ] Short-term conversational context

@@ -1,9 +1,11 @@
+import time
+
 from brain.ai import ask_jarvis
-from speech.listener import listen
-from speech.speaker import speak
-from memory.memory import recall, remember
 from commands.router import CommandRouter
+from memory.memory import recall, remember
 from models.responses import Intent
+from speech.listener import close, listen
+from speech.speaker import speak
 
 
 def main():
@@ -17,33 +19,54 @@ def main():
 
     router = CommandRouter()
 
-    while True:
-        user_input = listen()
+    try:
+        while True:
+            user_input = listen()
 
-        if not user_input:
-            continue
+            if not user_input:
+                continue
 
-        if user_input.lower() == "exit":
-            speak("Goodbye, sir.")
-            break
+            if user_input.lower() == "exit":
+                speak("Goodbye, sir.")
+                break
 
-        result = ask_jarvis(user_input)
+            ai_start = time.perf_counter()
 
-        if result.intent is Intent.REMEMBER:
-            memory = result.remember
+            result = ask_jarvis(user_input)
 
-            remember(memory.key, memory.value)
-            speak(f"I'll remember that sir, {memory.value}.")
+            ai_end = time.perf_counter()
 
-        elif result.intent is Intent.COMMAND:
-            command = result.command
+            print(
+                f"[JARVIS] AI processing: "
+                f"{ai_end - ai_start: 2f}s"
+            )
 
-            success, message = router.dispatch(command)
+            if result.intent is Intent.REMEMBER:
+                memory = result.remember
 
-            speak(message)
+                remember(memory.key, memory.value)
+                speak(f"I'll remember that sir, {memory.value}.")
 
-        else:
-            speak(result.response)
+            elif result.intent is Intent.COMMAND:
+                command = result.command
+
+                execution_start = time.perf_counter()
+
+                success, message = router.dispatch(command)
+
+                execution_end = time.perf_counter()
+
+                print(
+                    f"[JARVIS] Capability execution: "
+                    f"{execution_end - execution_start: 2f}s"
+                )
+
+                speak(message)
+
+            else:
+                speak(result.response)
+    finally:
+        close()
 
 
 if __name__ == "__main__":

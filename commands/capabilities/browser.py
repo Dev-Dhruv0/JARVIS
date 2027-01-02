@@ -1,6 +1,5 @@
 from commands.browser.search import GoogleSearchProvider
 from commands.browser.windows import WindowsBrowserController
-from commands.browser.windows import WindowsBrowserController
 from models.capabilities import Capability, CapabilityResult
 from models.responses import CommandRequest
 
@@ -16,7 +15,7 @@ class BrowserCapability(Capability):
         return request.command in {"open_url", "search_web"}
 
     def execute(self, request: CommandRequest) -> CapabilityResult:
-        if request.command == "open._url":
+        if request.command == "open_url":
             return self._open_url(request)
 
         if request.command == "search_web":
@@ -27,7 +26,7 @@ class BrowserCapability(Capability):
             message=f"I don't know how to perform {request.command} yet.",
         )
 
-    def open_url(self, request: CommandRequest) -> CapabilityResult:
+    def _open_url(self, request: CommandRequest) -> CapabilityResult:
         if not request.target:
             return CapabilityResult(
                 success=False,
@@ -70,5 +69,5 @@ class BrowserCapability(Capability):
         
         return CapabilityResult(
             success=True,
-            message=f"Opening {request.target}.",
+            message=f"Searching for {request.target}.",
         )
